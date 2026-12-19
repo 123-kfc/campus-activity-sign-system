@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.px.mapper.ActivityMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into `activity` (title, description, total_quota, sign_start_time, sign_end_time,
+                                publisher_id, activity_status, create_time, update_time, is_deleted)
+        values (#{title}, #{description}, #{totalQuota}, #{signStartTime}, #{signEndTime},
+                #{publisherId}, #{activityStatus}, #{createTime}, #{updateTime}, #{isDeleted})
+    </insert>
+
+    <select id="selectById" resultType="com.px.entity.Activity">
+        select *
+        from `activity`
+        where id = #{id} and is_deleted = 0
+    </select>
+
+    <update id="updateById">
+        update `activity`
+        set title          = #{title},
+            description    = #{description},
+            total_quota    = #{totalQuota},
+            sign_start_time = #{signStartTime},
+            sign_end_time  = #{signEndTime},
+            update_time    = #{updateTime}
+        where id = #{id} and is_deleted = 0 and activity_status != 2
+    </update>
+
+    <update id="updateStatus">
+        update `activity`
+        set activity_status = #{activityStatus},
+            update_time     = #{updateTime}
+        where id = #{id} and is_deleted = 0 and activity_status = #{fromStatus}
+    </update>
+
+    <update id="deleteById">
+        update `activity`
+        set is_deleted = 1,
+            update_time = #{updateTime}
+        where id = #{id} and is_deleted = 0
+    </update>
+
+    <!-- 列表和统计共用的过滤条件：两处必须完全一致，否则会出现"总数 10 条、列表 8 条" -->
+    <sql id="activityCondition">
+        <where>
+            a.is_deleted = 0
+            <if test="query.keyword != null and query.keyword != ''">
+                and a.title like concat('%', #{query.keyword}, '%')
+            </if>
+            <if test="query.activityStatus != null">
+                and a.activity_status = #{query.activityStatus}
+            </if>
+            <if test="query.publisherId != null">
+                and a.publisher_id = #{query.publisherId}
+            </if>
+            <!-- 可见性：管理员（或"我的活动"）不做限制；其余只能看上架活动 + 自己发布的 -->
+            <if test="!viewAll">
+                <choose>
+                    <when test="viewerId != null">
+                        and (a.activity_status = 1 or a.publisher_id = #{viewerId})
+                    </when>
+                    <otherwise>
+                        and a.activity_status = 1
+                    </otherwise>
+                </choose>
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectByCondition" resultType="com.px.vo.ActivityVO">
+        select a.id, a.title, a.total_quota, a.sign_start_time, a.sign_end_time,
+               a.publisher_id, a.activity_status, a.create_time, a.update_time,
+               u.nickname as publisher_name,
+               (select count(1) from `activity_sign` s
+                where s.activity_id = a.id and s.sign_status = 1 and s.is_deleted = 0) as signed_count
+        from `activity` a
+        left join `user` u on u.id = a.publisher_id
+        <include refid="activityCondition"/>
+        order by a.create_time desc, a.id desc
+        limit #{offset}, #{pageSize}
+    </select>
+
+    <select id="countByCondition" resultType="long">
+        select count(1)
+        from `activity` a
+        <include refid="activityCondition"/>
+    </select>
+
+    <select id="selectDetailById" resultType="com.px.vo.ActivityDetailVO">
+        select a.id, a.title, a.description, a.total_quota, a.sign_start_time, a.sign_end_time,
+               a.publisher_id, a.activity_status, a.create_time, a.update_time,
+               u.nickname as publisher_name,
+               (select count(1) from `activity_sign` s
+                where s.activity_id = a.id and s.sign_status = 1 and s.is_deleted = 0) as signed_count
+        from `activity` a
+        left join `user` u on u.id = a.publisher_id
+        where a.id = #{id} and a.is_deleted = 0
+    </select>
+
+    <!-- FOR UPDATE 锁行，必须在事务里调用，事务提交后才释放 -->
+    <select id="selectByIdForUpdate" resultType="com.px.entity.Activity">
+        select *
+        from `activity`
+        where id = #{id} and is_deleted = 0
+        for update
+    </select>
+
+</mapper>

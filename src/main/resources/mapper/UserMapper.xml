@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.px.mapper.UserMapper">
+
+    <!-- 用户列表的公共查询条件，select 和 count 复用一份，避免两处条件不一致导致分页数量对不上 -->
+    <sql id="userCondition">
+        <where>
+            delete_time is null
+            <if test="query.keyword != null and query.keyword != ''">
+                and (username like concat('%', #{query.keyword}, '%')
+                or nickname like concat('%', #{query.keyword}, '%'))
+            </if>
+            <if test="query.role != null and query.role != ''">
+                and role = #{query.role}
+            </if>
+            <if test="query.status != null">
+                and status = #{query.status}
+            </if>
+        </where>
+    </sql>
+
+    <update id="updateById">
+        update `user`
+        <set>
+            <if test="nickname != null">
+                nickname = #{nickname},
+            </if>
+            <if test="password != null">
+                password = #{password},
+            </if>
+        </set>
+        where id = #{id} and delete_time is null
+    </update>
+
+    <update id="updateByIdForAdmin">
+        update `user`
+        <set>
+            <if test="nickname != null">nickname = #{nickname},</if>
+            <if test="password != null">password = #{password},</if>
+            <if test="role != null">role = #{role},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        where id = #{id} and delete_time is null
+    </update>
+
+    <select id="selectByCondition" resultType="com.px.entity.User">
+        select id, username, nickname, role, status, create_time, update_time
+        from `user`
+        <include refid="userCondition"/>
+        order by id desc
+        limit #{offset}, #{pageSize}
+    </select>
+
+    <select id="countByCondition" resultType="long">
+        select count(1)
+        from `user`
+        <include refid="userCondition"/>
+    </select>
+
+    <select id="countActiveByRole" resultType="int">
+        select count(1)
+        from `user`
+        where role = #{role} and status = 1 and delete_time is null
+    </select>
+    <update id="logicDeleteById">
+        update `user`
+        set delete_time = #{deleteTime}
+        where id = #{id} and delete_time is null
+    </update>
+
+</mapper>

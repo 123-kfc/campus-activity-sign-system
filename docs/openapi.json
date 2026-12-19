@@ -1,0 +1,1695 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "活动报名系统 API",
+    "version": "1.0.0",
+    "description": "接口统一返回 Result<T>：code=1 成功，code=0 失败。分页接口的 data 为 PageVO<T>。除注册、登录、活动列表、活动详情外，其余接口均需在请求头携带 Authorization: Bearer {token}。"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "本地开发环境"
+    }
+  ],
+  "tags": [
+    {
+      "name": "用户模块",
+      "description": "注册、登录、个人信息、用户管理"
+    },
+    {
+      "name": "活动模块",
+      "description": "活动的增删改查与上下架"
+    },
+    {
+      "name": "报名模块",
+      "description": "报名、取消报名、报名记录与名单"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "登录接口返回的 token，格式为 Bearer {token}"
+      }
+    },
+    "parameters": {
+      "PageNum": {
+        "name": "pageNum",
+        "in": "query",
+        "required": false,
+        "description": "页码，默认 1",
+        "schema": {
+          "type": "integer",
+          "default": 1,
+          "minimum": 1
+        }
+      },
+      "PageSize": {
+        "name": "pageSize",
+        "in": "query",
+        "required": false,
+        "description": "每页条数，默认 10，上限 200",
+        "schema": {
+          "type": "integer",
+          "default": 10,
+          "minimum": 1,
+          "maximum": 200
+        }
+      },
+      "IdPath": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "主键 ID",
+        "schema": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    },
+    "schemas": {
+      "Result": {
+        "type": "object",
+        "description": "统一响应结构",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "1 成功，0 或其它数字为失败",
+            "example": 1
+          },
+          "msg": {
+            "type": "string",
+            "nullable": true,
+            "description": "提示信息",
+            "example": null
+          },
+          "data": {
+            "type": "object",
+            "nullable": true,
+            "description": "业务数据"
+          }
+        }
+      },
+      "PageInfo": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "总记录数",
+            "example": 37
+          },
+          "pageNum": {
+            "type": "integer",
+            "description": "当前页码",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "每页条数",
+            "example": 10
+          },
+          "pages": {
+            "type": "integer",
+            "description": "总页数",
+            "example": 4
+          }
+        }
+      },
+      "UserRegisterDTO": {
+        "type": "object",
+        "required": [
+          "username",
+          "password",
+          "confirmPassword"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "登录账号，4~50 位，全局唯一",
+            "example": "20230001"
+          },
+          "password": {
+            "type": "string",
+            "description": "明文密码，6~20 位",
+            "example": "123456"
+          },
+          "confirmPassword": {
+            "type": "string",
+            "description": "确认密码，需与 password 一致",
+            "example": "123456"
+          },
+          "nickname": {
+            "type": "string",
+            "description": "昵称，为空时默认取 username",
+            "example": "彭鑫"
+          }
+        }
+      },
+      "UserLoginDTO": {
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "登录账号",
+            "example": "20230001"
+          },
+          "password": {
+            "type": "string",
+            "description": "明文密码",
+            "example": "123456"
+          }
+        }
+      },
+      "UserUpdateDTO": {
+        "type": "object",
+        "description": "字段均为可选，只更新非空字段；目标用户固定为当前登录用户，不接收 id、role、status",
+        "properties": {
+          "nickname": {
+            "type": "string",
+            "description": "新昵称，最长 50 字",
+            "example": "小彭"
+          },
+          "newPassword": {
+            "type": "string",
+            "description": "新密码，6~50 位且不超过 72 字节，为空表示不改密码"
+          },
+          "oldPassword": {
+            "type": "string",
+            "description": "原密码，修改密码时必填"
+          }
+        }
+      },
+      "UserAdminUpdateDTO": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "description": "管理员修改指定用户信息，除 id 外字段均可选，但至少传一个可改字段",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "目标用户 ID，必填",
+            "example": 5
+          },
+          "nickname": {
+            "type": "string",
+            "description": "新昵称，最长 50 字"
+          },
+          "newPassword": {
+            "type": "string",
+            "description": "重置密码，不需要原密码，6~50 位且不超过 72 字节"
+          },
+          "role": {
+            "type": "string",
+            "description": "新角色，白名单校验",
+            "enum": [
+              "student",
+              "publisher",
+              "admin"
+            ]
+          },
+          "status": {
+            "type": "integer",
+            "description": "账号状态：0 禁用，1 正常",
+            "enum": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "UserCancelDTO": {
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "description": "注销自己的账号，目标用户由令牌决定，不接收 id",
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "当前账号的登录密码，用于注销前二次确认",
+            "example": "123456"
+          }
+        }
+      },
+      "UserAdminCancelDTO": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "description": "管理员注销指定账号",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "要注销的目标用户 ID",
+            "example": 5
+          }
+        }
+      },
+      "ActivitySaveDTO": {
+        "type": "object",
+        "required": [
+          "title",
+          "totalQuota",
+          "signStartTime",
+          "signEndTime"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "新增时为空，修改时必填"
+          },
+          "title": {
+            "type": "string",
+            "description": "活动标题，最长 100 字",
+            "example": "校园歌手大赛"
+          },
+          "description": {
+            "type": "string",
+            "description": "活动详情描述",
+            "example": "面向全校学生的歌唱比赛"
+          },
+          "totalQuota": {
+            "type": "integer",
+            "description": "活动总名额，需 ≥ 1",
+            "example": 100
+          },
+          "signStartTime": {
+            "type": "string",
+            "description": "报名开始时间 yyyy-MM-dd HH:mm:ss",
+            "example": "2026-10-25 09:00:00"
+          },
+          "signEndTime": {
+            "type": "string",
+            "description": "报名结束时间，需晚于开始时间",
+            "example": "2026-10-30 18:00:00"
+          }
+        }
+      },
+      "ActivitySignDTO": {
+        "type": "object",
+        "required": [
+          "activityId"
+        ],
+        "properties": {
+          "activityId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "要报名的活动 ID",
+            "example": 12
+          }
+        }
+      },
+      "UserVO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "username": {
+            "type": "string",
+            "example": "20230001"
+          },
+          "nickname": {
+            "type": "string",
+            "example": "彭鑫"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "student",
+              "publisher",
+              "admin"
+            ],
+            "example": "student"
+          },
+          "roleDesc": {
+            "type": "string",
+            "example": "学生"
+          },
+          "status": {
+            "type": "integer",
+            "description": "0 禁用，1 正常",
+            "example": 1
+          },
+          "createTime": {
+            "type": "string",
+            "example": "2026-10-21 16:30:00"
+          },
+          "updateTime": {
+            "type": "string",
+            "example": "2026-10-21 16:30:00"
+          }
+        }
+      },
+      "LoginVO": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "登录令牌",
+            "example": "eyJhbGciOiJIUzI1NiJ9.xxx"
+          },
+          "userInfo": {
+            "$ref": "#/components/schemas/UserVO"
+          }
+        }
+      },
+      "ActivityVO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 12
+          },
+          "title": {
+            "type": "string",
+            "example": "校园歌手大赛"
+          },
+          "totalQuota": {
+            "type": "integer",
+            "description": "总名额",
+            "example": 100
+          },
+          "signedCount": {
+            "type": "integer",
+            "description": "已报名人数，由 activity_sign 聚合得出",
+            "example": 63
+          },
+          "remainingQuota": {
+            "type": "integer",
+            "description": "剩余名额",
+            "example": 37
+          },
+          "signStartTime": {
+            "type": "string",
+            "example": "2026-10-25 09:00:00"
+          },
+          "signEndTime": {
+            "type": "string",
+            "example": "2026-10-30 18:00:00"
+          },
+          "publisherId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 3
+          },
+          "publisherName": {
+            "type": "string",
+            "description": "发布者昵称，关联 user 表",
+            "example": "校学生会"
+          },
+          "activityStatus": {
+            "type": "integer",
+            "description": "0 草稿，1 上架，2 下架",
+            "example": 1
+          },
+          "activityStatusDesc": {
+            "type": "string",
+            "example": "上架"
+          },
+          "createTime": {
+            "type": "string",
+            "example": "2026-10-24 10:00:00"
+          },
+          "updateTime": {
+            "type": "string",
+            "example": "2026-10-24 10:00:00"
+          }
+        }
+      },
+      "ActivityDetailVO": {
+        "description": "活动详情 = ActivityVO 全部字段 + 以下 3 个字段",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ActivityVO"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "description": {
+                "type": "string",
+                "example": "面向全校学生的歌唱比赛"
+              },
+              "signed": {
+                "type": "boolean",
+                "description": "当前登录用户是否已报名，未登录为 false",
+                "example": true
+              },
+              "signTimeAvailable": {
+                "type": "boolean",
+                "description": "当前是否处于可报名时间段且活动为上架状态",
+                "example": true
+              }
+            }
+          }
+        ]
+      },
+      "ActivitySignVO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 88
+          },
+          "activityId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 12
+          },
+          "activityTitle": {
+            "type": "string",
+            "example": "校园歌手大赛"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "username": {
+            "type": "string",
+            "example": "20230001"
+          },
+          "nickname": {
+            "type": "string",
+            "example": "彭鑫"
+          },
+          "signStatus": {
+            "type": "integer",
+            "description": "1 已报名，2 已取消",
+            "example": 1
+          },
+          "signStatusDesc": {
+            "type": "string",
+            "example": "已报名"
+          },
+          "signTime": {
+            "type": "string",
+            "example": "2026-10-25 09:12:33"
+          },
+          "cancelTime": {
+            "type": "string",
+            "nullable": true,
+            "example": null
+          },
+          "createTime": {
+            "type": "string",
+            "example": "2026-10-25 09:12:33"
+          }
+        }
+      },
+      "PageUserVO": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PageInfo"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "list": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/UserVO"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "PageActivityVO": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PageInfo"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "list": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ActivityVO"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "PageActivitySignVO": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PageInfo"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "list": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ActivitySignVO"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "paths": {
+    "/api/user/register": {
+      "post": {
+        "tags": [
+          "用户模块"
+        ],
+        "summary": "用户注册",
+        "description": "公开接口，不需要令牌。 role 不由前端传入，后端固定置为 student。注册失败不会返回具体哪一项不合法以外的信息。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserRegisterDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "code": 1,
+                  "msg": null,
+                  "data": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/user/login": {
+      "post": {
+        "tags": [
+          "用户模块"
+        ],
+        "summary": "用户登录",
+        "description": "公开接口，不需要令牌；成功后返回的 token 供后续接口放在 Authorization 头里。 账号不存在与密码错误返回同一提示，避免账号探测。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserLoginDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/LoginVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/user/logout": {
+      "post": {
+        "tags": [
+          "用户模块"
+        ],
+        "summary": "退出登录",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/user/info": {
+      "get": {
+        "tags": [
+          "用户模块"
+        ],
+        "summary": "获取当前登录用户信息",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/UserVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/user/update": {
+      "post": {
+        "tags": [
+          "用户模块"
+        ],
+        "summary": "修改个人信息 / 修改密码",
+        "description": "只能改当前登录用户自己的昵称和密码，目标用户由令牌决定，不接收 id；改密码时 oldPassword 必填。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdateDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/user/admin/update": {
+      "post": {
+        "tags": [
+          "用户模块"
+        ],
+        "summary": "管理员修改用户信息",
+        "description": "需 admin 角色。可改他人昵称、密码、角色、状态；不能改自己（会提示改用 /api/user/update）；降级或禁用最后一个可用管理员会被拒绝。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserAdminUpdateDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/user/page": {
+      "get": {
+        "tags": [
+          "用户模块"
+        ],
+        "summary": "用户分页查询（管理员）",
+        "description": "自动过滤已注销账号（delete_time IS NOT NULL）。需 admin 角色。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageNum"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "description": "模糊匹配 username 或 nickname",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "description": "角色筛选",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "student",
+                "publisher",
+                "admin"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "账号状态筛选",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PageUserVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/user/cancel": {
+      "post": {
+        "tags": [
+          "用户模块"
+        ],
+        "summary": "注销自己的账号（逻辑删除）",
+        "description": "注销不可逆，需要提供登录密码二次确认。将 delete_time 置为当前时间，不物理删除；注销后无法登录，同名可重新注册（新 id）。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserCancelDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/user/admin/delete": {
+      "post": {
+        "tags": [
+          "用户模块"
+        ],
+        "summary": "管理员注销指定账号（逻辑删除）",
+        "description": "需 admin 角色。不能注销自己（请用 /api/user/cancel），也不能注销最后一个可用管理员。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserAdminCancelDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/activity": {
+      "post": {
+        "tags": [
+          "活动模块"
+        ],
+        "summary": "发布活动",
+        "description": "publisher_id 由后端取当前登录用户，新活动默认 activity_status = 0（草稿）。需 publisher 或 admin 角色。成功返回新建活动 ID。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivitySaveDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功，data 为新建活动 ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": 1,
+                  "msg": null,
+                  "data": 12
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "活动模块"
+        ],
+        "summary": "修改活动",
+        "description": "仅发布者本人或 admin 可改，且活动不能是已下架状态。已有人报名时名额不能小于已报名人数。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivitySaveDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/activity/{id}/status": {
+      "put": {
+        "tags": [
+          "活动模块"
+        ],
+        "summary": "活动上架 / 下架",
+        "description": "上架前校验报名结束时间不能早于当前时间；草稿不能直接下架。目标状态与当前状态相同时直接返回成功（PUT 幂等）。仅发布者本人或 admin 可操作。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          },
+          {
+            "name": "activityStatus",
+            "in": "query",
+            "required": true,
+            "description": "1 上架，2 下架",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                1,
+                2
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/activity/page": {
+      "get": {
+        "tags": [
+          "活动模块"
+        ],
+        "summary": "活动分页列表",
+        "description": "公开接口，不带令牌即可访问；带上令牌会按身份放宽可见范围（发布者可见自己的全部活动，管理员可见全部）。 可见性：未登录/学生仅见上架活动；publisher 可见上架活动 + 自己发布的全部活动；admin 可见全部未删除活动。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageNum"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "description": "模糊匹配活动标题",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "activityStatus",
+            "in": "query",
+            "required": false,
+            "description": "活动状态筛选",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1,
+                2
+              ]
+            }
+          },
+          {
+            "name": "publisherId",
+            "in": "query",
+            "required": false,
+            "description": "按发布者筛选",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PageActivityVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/activity/mine": {
+      "get": {
+        "tags": [
+          "活动模块"
+        ],
+        "summary": "我发布的活动",
+        "description": "publisherId 由后端取当前用户，前端传了也会被忽略。需 publisher 或 admin 角色。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageNum"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "description": "模糊匹配活动标题",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "activityStatus",
+            "in": "query",
+            "required": false,
+            "description": "活动状态筛选",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1,
+                2
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PageActivityVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/activity/{id}": {
+      "get": {
+        "tags": [
+          "活动模块"
+        ],
+        "summary": "活动详情",
+        "description": "公开接口，不带令牌即可访问；带上令牌会额外返回 signed（当前用户是否已报名）。 登录后额外返回 signed（当前用户是否已报名）。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/ActivityDetailVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      },
+      "delete": {
+        "tags": [
+          "活动模块"
+        ],
+        "summary": "删除活动（逻辑删除）",
+        "description": "将 is_deleted 置 1。存在有效报名记录（sign_status = 1）时禁止删除。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sign": {
+      "post": {
+        "tags": [
+          "报名模块"
+        ],
+        "summary": "活动报名",
+        "description": "仅 student、publisher 可报名（admin 不参与报名）。校验顺序：活动存在且未删除 → 上架 → 报名未开始/已结束 → 是否重复报名 → 名额是否已满。同一活动的并发报名由 SELECT ... FOR UPDATE 串行化，不会超卖。userId 由后端取当前登录用户。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivitySignDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "code": 1,
+                  "msg": "报名成功",
+                  "data": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sign/{id}/cancel": {
+      "put": {
+        "tags": [
+          "报名模块"
+        ],
+        "summary": "取消报名",
+        "description": "sign_status 置 2，cancel_time 置当前时间。仅报名人本人可操作。取消后再次报名会复用原记录。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sign/mine": {
+      "get": {
+        "tags": [
+          "报名模块"
+        ],
+        "summary": "我的报名记录",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageNum"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "name": "signStatus",
+            "in": "query",
+            "required": false,
+            "description": "1 只看已报名，2 只看已取消，不传为全部",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                1,
+                2
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PageActivitySignVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sign/page": {
+      "get": {
+        "tags": [
+          "报名模块"
+        ],
+        "summary": "活动报名名单",
+        "description": "仅该活动的发布者本人或 admin 可查。signStatus 不传时默认只查已报名。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "activityId",
+            "in": "query",
+            "required": true,
+            "description": "活动 ID",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/PageNum"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "name": "signStatus",
+            "in": "query",
+            "required": false,
+            "description": "1 已报名，2 已取消，默认 1",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                1,
+                2
+              ]
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "required": false,
+            "description": "按用户 ID 精确查询",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PageActivitySignVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

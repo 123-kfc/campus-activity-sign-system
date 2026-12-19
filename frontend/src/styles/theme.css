@@ -1,0 +1,80 @@
+/**
+ * 全站设计基线
+ *
+ * 通过覆盖 Element Plus 的 CSS 变量统一主色、圆角与字体，
+ * 这样不需要逐个组件写样式，全站按钮、输入框、标签的观感就统一了。
+ * 业务页面里只写布局，颜色和圆角都从这里取。
+ */
+
+:root {
+  /* 主色：从 Element 默认的亮蓝换成更深一点的品牌蓝，正式感更强 */
+  --el-color-primary: #3370ff;
+  --el-color-primary-light-3: #709bff;
+  --el-color-primary-light-5: #99b8ff;
+  --el-color-primary-light-7: #c2d4ff;
+  --el-color-primary-light-8: #d6e2ff;
+  --el-color-primary-light-9: #ebf1ff;
+  --el-color-primary-dark-2: #295acc;
+
+  /* 圆角：默认 4px 偏方，统一放大到 8px，卡片用 12px */
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 6px;
+
+  --el-font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', Arial, sans-serif;
+
+  /* 令牌：页面级间距与阴影，业务页面直接引用 */
+  --app-radius-card: 12px;
+  --app-radius-control: 8px;
+  --app-border: 1px solid #e8ebf0;
+  --app-shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 12px rgba(16, 24, 40, 0.04);
+  --app-shadow-hover: 0 8px 24px rgba(16, 24, 40, 0.09);
+  --app-text-primary: #1f2329;
+  --app-text-secondary: #646a73;
+  --app-text-tertiary: #8f959e;
+  --app-bg-page: #f5f7fa;
+  --app-transition: 0.2s ease;
+}
+
+/* 页面标题与说明文字的通用样式，各页面复用 */
+.page-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--app-text-primary);
+}
+
+.page-desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--app-text-tertiary);
+}
+
+/* 去掉 Element 卡片自带的投影，改用更克制的边框 + 极浅阴影 */
+.el-card {
+  border-radius: var(--app-radius-card);
+  border-color: #e8ebf0;
+}
+
+.el-card.is-never-shadow {
+  box-shadow: none;
+}
+
+.el-button {
+  font-weight: 500;
+}
+
+/* 表格去掉外框，行列更透气 */
+.el-table th.el-table__cell {
+  background-color: #fafbfc;
+  font-weight: 500;
+  color: var(--app-text-secondary);
+}

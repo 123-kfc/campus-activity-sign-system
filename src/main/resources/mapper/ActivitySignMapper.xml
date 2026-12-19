@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.px.mapper.ActivitySignMapper">
+
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into `activity_sign` (activity_id, user_id, sign_status, sign_time,
+                                     create_time, update_time, is_deleted)
+        values (#{activityId}, #{userId}, #{signStatus}, #{signTime},
+                #{createTime}, #{updateTime}, #{isDeleted})
+    </insert>
+
+    <select id="selectById" resultType="com.px.entity.ActivitySign">
+        select *
+        from `activity_sign`
+        where id = #{id} and is_deleted = 0
+    </select>
+
+    <select id="selectByActivityAndUser" resultType="com.px.entity.ActivitySign">
+        select *
+        from `activity_sign`
+        where activity_id = #{activityId} and user_id = #{userId} and is_deleted = 0
+        order by id desc
+        limit 1
+    </select>
+
+    <update id="updateToSigned">
+        update `activity_sign`
+        set sign_status = 1,
+            sign_time   = #{signTime},
+            cancel_time = null,
+            update_time = #{signTime}
+        where id = #{id} and is_deleted = 0
+    </update>
+
+    <update id="updateToCanceled">
+        update `activity_sign`
+        set sign_status = 2,
+            cancel_time = #{cancelTime},
+            update_time = #{cancelTime}
+        where id = #{id} and is_deleted = 0 and sign_status = 1
+    </update>
+
+
+    <sql id="signCondition">
+        <where>
+            s.is_deleted = 0
+            <if test="query.userId != null">
+                and s.user_id = #{query.userId}
+            </if>
+            <if test="query.activityId != null">
+                and s.activity_id = #{query.activityId}
+            </if>
+            <if test="query.signStatus != null">
+                and s.sign_status = #{query.signStatus}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectByCondition" resultType="com.px.vo.ActivitySignVO">
+        select s.id, s.activity_id, s.user_id, s.sign_status, s.sign_time, s.cancel_time, s.create_time,
+               a.title as activity_title,
+               u.username, u.nickname
+        from `activity_sign` s
+        <!-- 活动被逻辑删除后这里关联不到，activity_title 为 null，由 Service 兜底成"活动已删除" -->
+        left join `activity` a on a.id = s.activity_id and a.is_deleted = 0
+        left join `user` u on u.id = s.user_id
+        <include refid="signCondition"/>
+        order by s.create_time desc, s.id desc
+        limit #{offset}, #{pageSize}
+    </select>
+
+    <select id="countByCondition" resultType="long">
+        select count(1)
+        from `activity_sign` s
+        <include refid="signCondition"/>
+    </select>
+
+</mapper>

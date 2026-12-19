@@ -1,0 +1,56 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: activity_sign_system
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/activity_sign_system?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: root
+    password: 123456
+  jackson:
+    time-zone: GMT+8
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: 123456
+      database: 0
+      # Redis 不可用时要快速失败，不要拖住请求
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.px.entity
+  configuration:
+    map-underscore-to-camel-case: true
+
+jwt:
+  # 密钥至少 32 字节，jjwt 会按长度自动选择 HS256/HS384/HS512；生产环境请用环境变量覆盖
+  secret: ${JWT_SECRET:activity-sign-system-default-jwt-secret-key-2026}
+  # 令牌有效期（分钟）
+  expire-minutes: 120
+
+rate-limit:
+  # 限流总开关。压测对比用：false 关闭（测系统基线），true 打开（测限流保护效果）。
+  # 平时保持 true；也可以用启动参数临时覆盖：--rate-limit.enabled=false
+  enabled: true
+
+activity-cache:
+  # 活动详情缓存开关。压测对比用：false 全部查库（测数据库基线），true 走缓存（测缓存收益）。
+  # 平时保持 true；启动参数覆盖：--activity-cache.enabled=false
+  enabled: true
+  # 缓存 key 前缀，redis-cli 里可以 keys "cache:activity:detail:*" 查看
+  key-prefix: "cache:activity:detail:"
+  # 基础过期时间（秒），30 分钟
+  ttl-seconds: 1800
+  # 过期时间随机抖动上限（秒），实际 TTL = 1800 + [0, 300) 随机秒，避免同时失效
+  jitter-seconds: 300
+  # 空值占位符过期时间（秒），防穿透，必须比正常缓存短
+  null-ttl-seconds: 120
