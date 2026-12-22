@@ -9,6 +9,30 @@
       <el-form-item label="活动标题" prop="title">
         <el-input v-model.trim="form.title" maxlength="100" show-word-limit placeholder="例如：校园歌手大赛" />
       </el-form-item>
+      <el-form-item label="活动封面">
+        <div class="cover-editor">
+          <el-upload
+            class="cover-upload"
+            :show-file-list="false"
+            accept="image/jpeg,image/png,image/webp"
+            :before-upload="beforeCoverUpload"
+            :http-request="handleCoverUpload"
+          >
+            <div v-if="form.coverUrl" class="cover-preview">
+              <img :src="form.coverUrl" alt="封面预览" />
+              <span class="cover-mask">点击更换</span>
+            </div>
+            <div v-else v-loading="uploading" class="cover-add">
+              <span class="cover-plus">+</span>
+              <span>上传封面</span>
+            </div>
+          </el-upload>
+          <div class="cover-side">
+            <el-button v-if="form.coverUrl" link type="danger" @click="form.coverUrl = ''">移除封面</el-button>
+            <p class="cover-tip">支持 jpg / png / webp，不超过 5MB；不上传则使用默认渐变封面</p>
+          </div>
+        </div>
+      </el-form-item>
       <el-form-item label="活动描述" prop="description">
         <el-input
           v-model="form.description"
@@ -56,7 +80,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { getActivity, publishActivity, updateActivity } from '@/api/activity'
+import { getActivity, publishActivity, updateActivity, uploadCover } from '@/api/activity'
 
 const props = defineProps({
   /** 控制弹窗显示 */
@@ -77,12 +101,14 @@ const visible = computed({
 const isEdit = computed(() => !!form.id)
 const loading = ref(false)
 const submitting = ref(false)
+const uploading = ref(false)
 const formRef = ref()
 const signedCount = ref(0)
 
 const emptyForm = () => ({
   id: null,
   title: '',
+  coverUrl: '',
   description: '',
   totalQuota: 50,
   signStartTime: '',
@@ -141,6 +167,7 @@ async function init() {
     Object.assign(form, {
       id: data.id,
       title: data.title,
+      coverUrl: data.coverUrl || '',
       description: data.description || '',
       totalQuota: data.totalQuota,
       signStartTime: data.signStartTime,
@@ -162,12 +189,41 @@ watch(
   }
 )
 
+/** 上传前先在本地拦一道，后端 Service 层还会再校验一次 */
+function beforeCoverUpload(file) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    ElMessage.error('仅支持 jpg、png、webp 格式的图片')
+    return false
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    ElMessage.error('图片不能超过 5MB')
+    return false
+  }
+  return true
+}
+
+/** 选图即上传，拿到地址存进表单，随活动信息一起提交 */
+async function handleCoverUpload({ file, onSuccess, onError }) {
+  uploading.value = true
+  try {
+    const { data } = await uploadCover(file)
+    form.coverUrl = data
+    ElMessage.success('封面上传成功')
+    onSuccess?.(data)
+  } catch (e) {
+    onError?.(e)
+  } finally {
+    uploading.value = false
+  }
+}
+
 async function submit() {
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
 
   const payload = {
     title: form.title,
+    coverUrl: form.coverUrl || null,
     description: form.description,
     totalQuota: form.totalQuota,
     signStartTime: form.signStartTime,
@@ -198,6 +254,91 @@ async function submit() {
 .form-tip {
   margin-left: 12px;
   font-size: 12px;
+  color: #909399;
+}
+
+.cover-editor {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.cover-upload :deep(.el-upload) {
+  display: block;
+}
+
+.cover-add,
+.cover-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 160px;
+  height: 90px;
+  border: 1px dashed #d0d5dd;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.cover-add:hover,
+.cover-preview:hover {
+  border-color: var(--el-color-primary);
+}
+
+.cover-add {
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #909399;
+  background-color: #fafbfc;
+}
+
+.cover-plus {
+  font-size: 26px;
+  line-height: 1;
+  font-weight: 300;
+}
+
+.cover-preview {
+  position: relative;
+  overflow: hidden;
+  border-style: solid;
+}
+
+.cover-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cover-mask {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: #fff;
+  background-color: rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.cover-preview:hover .cover-mask {
+  opacity: 1;
+}
+
+.cover-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.cover-tip {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
   color: #909399;
 }
 </style>

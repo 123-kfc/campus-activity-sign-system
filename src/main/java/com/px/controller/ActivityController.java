@@ -1,6 +1,7 @@
 package com.px.controller;
 
 import com.px.annotation.PublicApi;
+import com.px.annotation.RateLimit;
 import com.px.annotation.RequireRole;
 import com.px.common.Result;
 import com.px.common.UserContext;
@@ -8,12 +9,14 @@ import com.px.dto.ActivityQueryDTO;
 import com.px.dto.ActivitySaveDTO;
 import com.px.entity.User;
 import com.px.service.ActivityService;
+import com.px.service.OssService;
 import com.px.vo.ActivityDetailVO;
 import com.px.vo.ActivityVO;
 import com.px.vo.PageVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * 活动管理
@@ -25,6 +28,26 @@ import org.springframework.web.bind.annotation.*;
 public class ActivityController {
 
     private final ActivityService activityService;
+
+    private final OssService ossService;
+
+    /**
+     * 上传活动封面图。
+     *
+     * 只有发布者和管理员能上传，返回图片地址；前端拿到地址后放进活动表单的 coverUrl 一起提交。
+     * 单独开一个上传接口而不是让活动表单直接带文件，是为了不改动现有的 JSON 提交链路，
+     * 也方便在表单里先预览再决定要不要保存。
+     *
+     * @param file 图片文件
+     * @return 图片访问地址
+     */
+    @RequireRole({User.ROLE_PUBLISHER, User.ROLE_ADMIN})
+    @RateLimit(permits = 10, seconds = 60)
+    @PostMapping("/cover")
+    public Result<String> uploadCover(@RequestParam("file") MultipartFile file) {
+        log.info("上传活动封面，operatorId={}，size={}", UserContext.getUserId(), file.getSize());
+        return Result.success(ossService.uploadCover(file));
+    }
 
     /**
      * 发布活动，新活动默认是草稿

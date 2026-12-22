@@ -22,6 +22,9 @@ public class ActivitySaveDTO implements Serializable {
     /** 活动标题 */
     private String title;
 
+    /** 活动封面图片地址，由上传接口返回；不传或传空表示不设置封面 */
+    private String coverUrl;
+
     /** 活动详情描述 */
     private String description;
 

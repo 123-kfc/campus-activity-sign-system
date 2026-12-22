@@ -47,6 +47,14 @@
           @click="goDetail(row.id)"
         >
           <div class="cover" :style="coverStyle(row.id)">
+            <img
+              v-if="row.coverUrl"
+              class="cover-img"
+              :src="row.coverUrl"
+              :alt="row.title"
+              loading="lazy"
+            />
+            <div v-if="row.coverUrl" class="cover-shade"></div>
             <span class="cover-publisher">{{ row.publisherName }}</span>
             <span class="status-badge" :class="statusInfo(row).cls">
               {{ statusInfo(row).text }}
@@ -317,7 +325,25 @@ onMounted(load)
   background-color: #f2f4f7;
 }
 
+/* 上传了封面就铺满整个封面区；没上传时下面的渐变色块保持原样 */
+.cover-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 压一层深色渐变，保证白色发布者文字在浅色图片上仍然可读 */
+.cover-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0) 70%);
+}
+
 .cover-publisher {
+  position: relative;
+  z-index: 1;
   font-size: 12px;
   color: rgba(255, 255, 255, 0.92);
   overflow: hidden;
@@ -329,6 +355,7 @@ onMounted(load)
   position: absolute;
   top: 10px;
   right: 10px;
+  z-index: 1;
   padding: 2px 8px;
   font-size: 12px;
   border-radius: 4px;

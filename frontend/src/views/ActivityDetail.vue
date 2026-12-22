@@ -33,6 +33,11 @@
     </div>
 
     <template v-if="activity">
+      <!-- 上传了封面才显示横幅，没上传时下面 hero 的渐变配色保持原样 -->
+      <div v-if="activity.coverUrl" class="hero-cover">
+        <img :src="activity.coverUrl" :alt="activity.title" />
+      </div>
+
       <!-- 顶部主视觉：配色与列表页卡片同源，标题与剩余名额一眼可见 -->
       <section class="hero" :style="coverStyle">
         <div class="hero-main">
@@ -443,6 +448,20 @@ onMounted(load)
   color: var(--app-text-tertiary);
 }
 
+.hero-cover {
+  height: 220px;
+  margin-bottom: 16px;
+  overflow: hidden;
+  border-radius: var(--app-radius-card);
+}
+
+.hero-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .hero {
   display: flex;
   align-items: center;
@@ -697,6 +716,10 @@ onMounted(load)
 }
 
 @media (max-width: 900px) {
+  .hero-cover {
+    height: 160px;
+  }
+
   .detail-body {
     flex-direction: column;
   }

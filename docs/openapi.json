@@ -274,6 +274,11 @@
             "description": "活动标题，最长 100 字",
             "example": "校园歌手大赛"
           },
+          "coverUrl": {
+            "type": "string",
+            "description": "封面图片地址，由上传接口返回；不传或传 null 表示不设置封面",
+            "example": "https://shopping-px.oss-cn-beijing.aliyuncs.com/activity/cover/20261221/xxx.jpg"
+          },
           "description": {
             "type": "string",
             "description": "活动详情描述",
@@ -378,6 +383,12 @@
           "title": {
             "type": "string",
             "example": "校园歌手大赛"
+          },
+          "coverUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "封面图片地址，未上传时为 null，前端改用按 ID 取色的渐变色块",
+            "example": "https://shopping-px.oss-cn-beijing.aliyuncs.com/activity/cover/20261221/xxx.jpg"
           },
           "totalQuota": {
             "type": "integer",
@@ -1343,6 +1354,80 @@
           },
           "400": {
             "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/activity/cover": {
+      "post": {
+        "tags": [
+          "活动模块"
+        ],
+        "summary": "上传活动封面",
+        "description": "后端校验文件后转传到阿里云 OSS，返回图片访问地址；密钥不下发到浏览器。需 publisher 或 admin 角色，同一用户 60 秒内最多 10 次。拿到地址后放进 ActivitySaveDTO.coverUrl 随活动表单提交。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "图片文件，限 jpg / jpeg / png / webp，不超过 5MB"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功，data 为图片访问地址",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "string",
+                          "example": "https://shopping-px.oss-cn-beijing.aliyuncs.com/activity/cover/20261221/xxx.jpg"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": 1,
+                  "msg": null,
+                  "data": "https://shopping-px.oss-cn-beijing.aliyuncs.com/activity/cover/20261221/xxx.jpg"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误或业务校验失败（文件为空、超过 5MB、格式不合法、未配置密钥或 OSS 调用失败），响应体仍是 Result",
             "content": {
               "application/json": {
                 "schema": {

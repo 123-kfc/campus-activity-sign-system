@@ -50,6 +50,9 @@ public class Activity implements Serializable {
     /** 活动标题 */
     private String title;
 
+    /** 活动封面图片地址（阿里云 OSS），为空时前端按 ID 取色展示渐变色块 */
+    private String coverUrl;
+
     /** 活动详情描述 */
     private String description;
 

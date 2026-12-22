@@ -4,9 +4,9 @@
 <mapper namespace="com.px.mapper.ActivityMapper">
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        insert into `activity` (title, description, total_quota, sign_start_time, sign_end_time,
+        insert into `activity` (title, cover_url, description, total_quota, sign_start_time, sign_end_time,
                                 publisher_id, activity_status, create_time, update_time, is_deleted)
-        values (#{title}, #{description}, #{totalQuota}, #{signStartTime}, #{signEndTime},
+        values (#{title}, #{coverUrl}, #{description}, #{totalQuota}, #{signStartTime}, #{signEndTime},
                 #{publisherId}, #{activityStatus}, #{createTime}, #{updateTime}, #{isDeleted})
     </insert>
 
@@ -19,6 +19,7 @@
     <update id="updateById">
         update `activity`
         set title          = #{title},
+            cover_url      = #{coverUrl},
             description    = #{description},
             total_quota    = #{totalQuota},
             sign_start_time = #{signStartTime},
@@ -69,7 +70,7 @@
     </sql>
 
     <select id="selectByCondition" resultType="com.px.vo.ActivityVO">
-        select a.id, a.title, a.total_quota, a.sign_start_time, a.sign_end_time,
+        select a.id, a.title, a.cover_url, a.total_quota, a.sign_start_time, a.sign_end_time,
                a.publisher_id, a.activity_status, a.create_time, a.update_time,
                u.nickname as publisher_name,
                (select count(1) from `activity_sign` s
@@ -88,7 +89,7 @@
     </select>
 
     <select id="selectDetailById" resultType="com.px.vo.ActivityDetailVO">
-        select a.id, a.title, a.description, a.total_quota, a.sign_start_time, a.sign_end_time,
+        select a.id, a.title, a.cover_url, a.description, a.total_quota, a.sign_start_time, a.sign_end_time,
                a.publisher_id, a.activity_status, a.create_time, a.update_time,
                u.nickname as publisher_name,
                (select count(1) from `activity_sign` s

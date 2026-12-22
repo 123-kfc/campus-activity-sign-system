@@ -22,6 +22,9 @@ public class ActivityVO implements Serializable {
     /** 活动标题 */
     private String title;
 
+    /** 活动封面图片地址（阿里云 OSS），为 null 时前端展示渐变色块 */
+    private String coverUrl;
+
     /** 活动总名额 */
     private Integer totalQuota;
 

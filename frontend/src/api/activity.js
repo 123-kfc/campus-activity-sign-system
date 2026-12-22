@@ -13,6 +13,17 @@ export function getActivity(id) {
   return request.get(`/activity/${id}`)
 }
 
+/**
+ * 上传活动封面，返回图片访问地址
+ * 不要手动设置 Content-Type，axios 会自动带上 multipart 的 boundary
+ * @param {File} file 图片文件
+ */
+export function uploadCover(file) {
+  const formData = new FormData()
+  formData.append('file', file)
+  return request.post('/activity/cover', formData, { timeout: 30000 })
+}
+
 /** 发布活动 */
 export function publishActivity(data) {
   return request.post('/activity', data)

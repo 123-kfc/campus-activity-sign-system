@@ -21,6 +21,7 @@ USE activity_sign_system;
 CREATE TABLE `activity` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '活动ID',
   `title` varchar(100) NOT NULL COMMENT '活动标题',
+  `cover_url` varchar(512) DEFAULT NULL COMMENT '活动封面图片地址（阿里云OSS）',
   `description` text COMMENT '活动详情描述',
   `total_quota` int NOT NULL DEFAULT '0' COMMENT '活动总名额',
   `sign_start_time` datetime NOT NULL COMMENT '报名开始时间',

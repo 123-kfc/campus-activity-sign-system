@@ -11,6 +11,11 @@ spring:
     password: 123456
   jackson:
     time-zone: GMT+8
+  servlet:
+    multipart:
+      # 封面图上传大小上限，Service 层还会再校验一次白名单和大小
+      max-file-size: 5MB
+      max-request-size: 6MB
   data:
     redis:
       host: localhost
@@ -30,6 +35,17 @@ mybatis:
   type-aliases-package: com.px.entity
   configuration:
     map-underscore-to-camel-case: true
+
+aliyun:
+  oss:
+    # SDK 的 endpoint 不带协议头，访问地址会拼成 https://{bucketName}.{endpoint}/{objectName}
+    endpoint: oss-cn-beijing.aliyuncs.com
+    bucket-name: shopping-px
+    region: cn-beijing
+    # 密钥绝不写进配置文件（仓库已公开），从环境变量读；
+    # 本地开发也可以用启动参数覆盖：--aliyun.oss.access-key-id=xxx --aliyun.oss.access-key-secret=xxx
+    access-key-id: ${OSS_ACCESS_KEY_ID:}
+    access-key-secret: ${OSS_ACCESS_KEY_SECRET:}
 
 jwt:
   # 密钥至少 32 字节，jjwt 会按长度自动选择 HS256/HS384/HS512；生产环境请用环境变量覆盖
