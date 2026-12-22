@@ -24,6 +24,17 @@ export function uploadCover(file) {
   return request.post('/activity/cover', formData, { timeout: 30000 })
 }
 
+/**
+ * 上传活动附件，返回附件元信息 { fileName, fileUrl, fileSize, fileExt }
+ * 拿到后放进活动表单的 attachments 列表一起提交
+ * @param {File} file 附件文件
+ */
+export function uploadAttachment(file) {
+  const formData = new FormData()
+  formData.append('file', file)
+  return request.post('/activity/attachment', formData, { timeout: 60000 })
+}
+
 /** 发布活动 */
 export function publishActivity(data) {
   return request.post('/activity', data)

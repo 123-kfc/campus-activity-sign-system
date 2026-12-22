@@ -298,6 +298,14 @@
             "type": "string",
             "description": "报名结束时间，需晚于开始时间",
             "example": "2026-10-30 18:00:00"
+          },
+          "attachments": {
+            "type": "array",
+            "maxItems": 3,
+            "description": "活动附件列表，最多 3 个；每次保存全量覆盖，不传或传空数组表示清空附件",
+            "items": {
+              "$ref": "#/components/schemas/ActivityAttachmentDTO"
+            }
           }
         }
       },
@@ -464,6 +472,13 @@
                 "type": "boolean",
                 "description": "当前是否处于可报名时间段且活动为上架状态",
                 "example": true
+              },
+              "attachments": {
+                "type": "array",
+                "description": "活动附件列表，无附件时为空数组；属于活动静态快照，随详情缓存一起读取",
+                "items": {
+                  "$ref": "#/components/schemas/ActivityAttachmentVO"
+                }
               }
             }
           }
@@ -576,6 +591,69 @@
             }
           }
         ]
+      },
+      "ActivityAttachmentDTO": {
+        "type": "object",
+        "required": [
+          "fileName",
+          "fileUrl",
+          "fileSize"
+        ],
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "description": "原始文件名，最长 255 个字符",
+            "example": "报名表.xlsx"
+          },
+          "fileUrl": {
+            "type": "string",
+            "description": "文件访问地址，必须是由上传附件接口返回的 OSS 地址",
+            "example": "https://shopping-px.oss-cn-beijing.aliyuncs.com/activity/attachment/20261222/xxx.xlsx"
+          },
+          "fileSize": {
+            "type": "integer",
+            "format": "int64",
+            "description": "文件大小（字节），需大于 0 且不超过 10MB",
+            "example": 20480
+          },
+          "fileExt": {
+            "type": "string",
+            "description": "扩展名，后端以 fileUrl 后缀为准重新计算，不采用前端传值",
+            "example": "xlsx"
+          }
+        }
+      },
+      "ActivityAttachmentVO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "附件 ID，上传接口返回时为 null"
+          },
+          "fileName": {
+            "type": "string",
+            "description": "原始文件名",
+            "example": "报名表.xlsx"
+          },
+          "fileUrl": {
+            "type": "string",
+            "description": "文件访问地址",
+            "example": "https://shopping-px.oss-cn-beijing.aliyuncs.com/activity/attachment/20261222/xxx.xlsx"
+          },
+          "fileSize": {
+            "type": "integer",
+            "format": "int64",
+            "description": "文件大小（字节）",
+            "example": 20480
+          },
+          "fileExt": {
+            "type": "string",
+            "description": "扩展名（小写，不含点）",
+            "example": "xlsx"
+          }
+        }
       }
     }
   },
@@ -1428,6 +1506,85 @@
           },
           "400": {
             "description": "请求参数格式错误或业务校验失败（文件为空、超过 5MB、格式不合法、未配置密钥或 OSS 调用失败），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/activity/attachment": {
+      "post": {
+        "tags": [
+          "活动模块"
+        ],
+        "summary": "上传活动附件",
+        "description": "后端校验文件后转传到阿里云 OSS，返回附件元信息（fileName/fileUrl/fileSize/fileExt）；密钥不下发到浏览器。需 publisher 或 admin 角色，同一用户 60 秒内最多 10 次。支持 pdf/doc/docx/xls/xlsx/ppt/pptx/zip，单个不超过 10MB，每个活动最多 3 个；拿到后放进 ActivitySaveDTO.attachments 随活动表单提交。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "附件文件，限 pdf / doc / docx / xls / xlsx / ppt / pptx / zip，不超过 10MB"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功，data 为附件元信息",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/ActivityAttachmentVO"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": 1,
+                  "msg": null,
+                  "data": {
+                    "id": null,
+                    "fileName": "报名表.xlsx",
+                    "fileUrl": "https://shopping-px.oss-cn-beijing.aliyuncs.com/activity/attachment/20261222/xxx.xlsx",
+                    "fileSize": 20480,
+                    "fileExt": "xlsx"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数格式错误或业务校验失败（文件为空、超过 10MB、格式不合法、文件名过长、未配置密钥或 OSS 调用失败），响应体仍是 Result",
             "content": {
               "application/json": {
                 "schema": {

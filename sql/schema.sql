@@ -36,6 +36,22 @@ CREATE TABLE `activity` (
   KEY `idx_activity_status` (`activity_status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='活动表';
 
+-- 活动附件表
+-- 一个活动最多 3 个附件，每次保存活动时全量覆盖：旧记录逻辑删除，新记录重新插入
+CREATE TABLE `activity_attachment` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '附件ID',
+  `activity_id` bigint NOT NULL COMMENT '活动ID，关联activity.id',
+  `file_name` varchar(255) NOT NULL COMMENT '原始文件名',
+  `file_url` varchar(512) NOT NULL COMMENT '文件访问地址（阿里云OSS）',
+  `file_size` bigint NOT NULL DEFAULT '0' COMMENT '文件大小（字节）',
+  `file_ext` varchar(16) NOT NULL COMMENT '扩展名（小写，不含点）',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `is_deleted` tinyint NOT NULL DEFAULT '0' COMMENT '逻辑删除 0未删 1已删',
+  PRIMARY KEY (`id`),
+  KEY `idx_activity_id` (`activity_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='活动附件表';
+
 -- 活动报名表
 -- valid_flag 是 STORED 生成列，配合唯一索引保证「同一用户对同一活动只有一条有效报名」
 CREATE TABLE `activity_sign` (

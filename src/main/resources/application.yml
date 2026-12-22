@@ -13,9 +13,9 @@ spring:
     time-zone: GMT+8
   servlet:
     multipart:
-      # 封面图上传大小上限，Service 层还会再校验一次白名单和大小
-      max-file-size: 5MB
-      max-request-size: 6MB
+      # 附件单文件上限 10MB（封面在 Service 层仍按 5MB 校验），超过会在进入 Controller 前被容器拒绝
+      max-file-size: 10MB
+      max-request-size: 12MB
   data:
     redis:
       host: localhost

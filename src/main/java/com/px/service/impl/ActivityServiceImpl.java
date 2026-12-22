@@ -1,20 +1,25 @@
 package com.px.service.impl;
 
 import com.px.common.UserContext;
+import com.px.dto.ActivityAttachmentDTO;
 import com.px.dto.ActivityQueryDTO;
 import com.px.dto.ActivitySaveDTO;
 import com.px.entity.Activity;
+import com.px.entity.ActivityAttachment;
 import com.px.entity.User;
 import com.px.exception.BusinessException;
+import com.px.mapper.ActivityAttachmentMapper;
 import com.px.mapper.ActivityMapper;
 import com.px.mapper.ActivitySignMapper;
 import com.px.service.ActivityCacheService;
 import com.px.service.ActivityService;
+import com.px.vo.ActivityAttachmentVO;
 import com.px.vo.ActivityDetailVO;
 import com.px.vo.ActivityVO;
 import com.px.vo.PageVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -22,6 +27,7 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -30,11 +36,31 @@ public class ActivityServiceImpl implements ActivityService {
     /** 标题最大长度 */
     private static final int TITLE_MAX_LENGTH = 100;
 
+    /** 单个活动最多附件数 */
+    private static final int ATTACHMENT_MAX_COUNT = 3;
+
+    /** 单个附件大小上限 10MB，与 OssService 保持一致 */
+    private static final long ATTACHMENT_MAX_SIZE = 10 * 1024 * 1024L;
+
+    /** 附件扩展名白名单 */
+    private static final Set<String> ATTACHMENT_ALLOWED_EXT =
+            Set.of("pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "zip");
+
     private final ActivityMapper activityMapper;
 
     private final ActivitySignMapper activitySignMapper;
 
+    private final ActivityAttachmentMapper activityAttachmentMapper;
+
     private final ActivityCacheService activityCacheService;
+
+    /** OSS bucket 名称，用于校验附件地址确实来自本系统上传的文件 */
+    @Value("${aliyun.oss.bucket-name}")
+    private String ossBucketName;
+
+    /** OSS endpoint，用于拼接附件地址前缀 */
+    @Value("${aliyun.oss.endpoint}")
+    private String ossEndpoint;
 
     /**
      * 发布活动。
@@ -60,6 +86,8 @@ public class ActivityServiceImpl implements ActivityService {
 
         // 3. 入库，主键会回填到 activity.id
         activityMapper.insert(activity);
+        // 4. 附件和活动在同一个事务里落库，任何一个失败整体回滚
+        saveAttachments(activity.getId(), activitySaveDTO.getAttachments(), activity.getCreateTime());
         // 新活动的主键可能是别人之前查过的"不存在的活动"，清掉空值占位符
         activityCacheService.evictAfterCommit(activity.getId());
         return activity.getId();
@@ -99,6 +127,92 @@ public class ActivityServiceImpl implements ActivityService {
         if (!dto.getSignEndTime().isAfter(dto.getSignStartTime())) {
             throw new BusinessException("报名结束时间必须晚于开始时间");
         }
+
+        validateAttachments(dto);
+    }
+
+    /**
+     * 校验并规整活动附件列表。
+     *
+     * 数量、格式、大小和地址前缀都在这里把关，防止把任意外部链接塞进活动详情。
+     * 扩展名以地址后缀为准，不采用前端传入的 fileExt。
+     *
+     * @param dto 活动入参
+     */
+    private void validateAttachments(ActivitySaveDTO dto) {
+        List<ActivityAttachmentDTO> list = dto.getAttachments();
+        if (list == null || list.isEmpty()) {
+            dto.setAttachments(Collections.emptyList());
+            return;
+        }
+        if (list.size() > ATTACHMENT_MAX_COUNT) {
+            throw new BusinessException("活动附件最多 " + ATTACHMENT_MAX_COUNT + " 个");
+        }
+        String urlPrefix = "https://" + ossBucketName + "." + ossEndpoint + "/activity/attachment/";
+        for (ActivityAttachmentDTO item : list) {
+            if (item == null) {
+                throw new BusinessException("附件信息不能为空");
+            }
+            String fileName = item.getFileName() == null ? "" : item.getFileName().trim();
+            if (!StringUtils.hasText(fileName)) {
+                throw new BusinessException("附件文件名不能为空");
+            }
+            if (fileName.length() > 255) {
+                throw new BusinessException("附件文件名不能超过 255 个字符");
+            }
+            String fileUrl = item.getFileUrl() == null ? "" : item.getFileUrl().trim();
+            if (!StringUtils.hasText(fileUrl)) {
+                throw new BusinessException("附件地址不能为空");
+            }
+            if (fileUrl.length() > 512) {
+                throw new BusinessException("附件地址过长");
+            }
+            if (!fileUrl.startsWith(urlPrefix)) {
+                throw new BusinessException("附件地址不合法，请重新上传附件");
+            }
+            int dot = fileUrl.lastIndexOf('.');
+            String ext = dot > 0 ? fileUrl.substring(dot + 1).toLowerCase() : "";
+            if (!ATTACHMENT_ALLOWED_EXT.contains(ext)) {
+                throw new BusinessException("附件格式不支持，仅支持 pdf、doc、docx、xls、xlsx、ppt、pptx、zip");
+            }
+            Long fileSize = item.getFileSize();
+            if (fileSize == null || fileSize <= 0) {
+                throw new BusinessException("附件大小不合法");
+            }
+            if (fileSize > ATTACHMENT_MAX_SIZE) {
+                throw new BusinessException("附件不能超过 10MB");
+            }
+            item.setFileName(fileName);
+            item.setFileUrl(fileUrl);
+            item.setFileExt(ext);
+        }
+    }
+
+    /**
+     * 写入活动附件记录。
+     *
+     * 调用方负责先把旧记录逻辑删除，这里只负责插入新的。
+     *
+     * @param activityId  活动 ID
+     * @param attachments 附件列表
+     * @param now         当前时间
+     */
+    private void saveAttachments(Long activityId, List<ActivityAttachmentDTO> attachments, LocalDateTime now) {
+        if (attachments == null || attachments.isEmpty()) {
+            return;
+        }
+        for (ActivityAttachmentDTO item : attachments) {
+            ActivityAttachment entity = new ActivityAttachment();
+            entity.setActivityId(activityId);
+            entity.setFileName(item.getFileName());
+            entity.setFileUrl(item.getFileUrl());
+            entity.setFileSize(item.getFileSize());
+            entity.setFileExt(item.getFileExt());
+            entity.setCreateTime(now);
+            entity.setUpdateTime(now);
+            entity.setIsDeleted(Activity.IS_DELETED_NO);
+            activityAttachmentMapper.insert(entity);
+        }
     }
 
     /**
@@ -133,15 +247,20 @@ public class ActivityServiceImpl implements ActivityService {
         }
 
         // 5. 更新业务字段
+        LocalDateTime now = LocalDateTime.now();
         Activity update = new Activity();
         BeanUtils.copyProperties(activitySaveDTO, update);
-        update.setUpdateTime(LocalDateTime.now());
+        update.setUpdateTime(now);
         if (activityMapper.updateById(update) == 0) {
             // 查完之后活动被别人下架或删除了，条件更新会命中 0 行
             throw new BusinessException("活动状态已变更，请刷新后重试");
         }
 
-        // 6. 事务提交后删缓存，下次查询重新回源
+        // 6. 附件全量覆盖：旧的逻辑删除，新的重新插入
+        activityAttachmentMapper.deleteByActivityId(activitySaveDTO.getId(), now);
+        saveAttachments(activitySaveDTO.getId(), activitySaveDTO.getAttachments(), now);
+
+        // 7. 事务提交后删缓存，下次查询重新回源
         activityCacheService.evictAfterCommit(activitySaveDTO.getId());
     }
 
@@ -326,6 +445,10 @@ public class ActivityServiceImpl implements ActivityService {
             activityCacheService.putNull(activityId);
             throw new BusinessException("活动不存在");
         }
+
+        // 附件列表属于活动静态快照，和详情一起写入缓存
+        List<ActivityAttachmentVO> attachments = activityAttachmentMapper.selectByActivityId(activityId);
+        detail.setAttachments(attachments == null ? Collections.emptyList() : attachments);
 
         // 剩余名额、状态描述只由快照字段决定，可以先算好再缓存
         fillComputedFields(detail);

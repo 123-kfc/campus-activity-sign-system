@@ -61,6 +61,28 @@
             <p class="description">{{ activity.description || '暂无描述' }}</p>
           </div>
 
+          <div v-if="activity.attachments && activity.attachments.length" class="panel">
+            <h3 class="panel-title">活动附件</h3>
+            <div class="attach-list">
+              <a
+                v-for="(item, index) in activity.attachments"
+                :key="item.id || item.fileUrl || index"
+                class="attach-item"
+                :href="item.fileUrl"
+                :download="item.fileName"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span class="attach-ext">{{ (item.fileExt || '').toUpperCase() }}</span>
+                <span class="attach-meta">
+                  <span class="attach-name" :title="item.fileName">{{ item.fileName }}</span>
+                  <span class="attach-size">{{ formatFileSize(item.fileSize) }}</span>
+                </span>
+                <span class="attach-download">下载</span>
+              </a>
+            </div>
+          </div>
+
           <div class="panel">
             <h3 class="panel-title">基本信息</h3>
             <div class="info-grid">
@@ -275,6 +297,14 @@ function parseTime(str) {
 function formatTime(value) {
   if (!value) return '-'
   return String(value).slice(5, 16)
+}
+
+/** 附件大小展示成 B / KB / MB */
+function formatFileSize(size) {
+  if (!size) return ''
+  if (size < 1024) return `${size} B`
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
+  return `${(size / 1024 / 1024).toFixed(1)} MB`
 }
 
 async function load() {
@@ -571,6 +601,69 @@ onMounted(load)
   line-height: 1.9;
   color: #4e5762;
   white-space: pre-wrap;
+}
+
+.attach-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.attach-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  color: inherit;
+  text-decoration: none;
+  background-color: #fafbfc;
+  border: 1px solid #eef0f3;
+  border-radius: var(--app-radius-control);
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.attach-item:hover {
+  background-color: #f4f7ff;
+  border-color: #c9d8ff;
+}
+
+.attach-ext {
+  flex: none;
+  min-width: 40px;
+  padding: 3px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--el-color-primary);
+  background-color: #eef4ff;
+  border-radius: 4px;
+}
+
+.attach-meta {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.attach-name {
+  overflow: hidden;
+  font-size: 14px;
+  color: var(--app-text-primary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.attach-size {
+  font-size: 12px;
+  color: var(--app-text-tertiary);
+}
+
+.attach-download {
+  flex: none;
+  font-size: 13px;
+  color: var(--el-color-primary);
 }
 
 .info-grid {

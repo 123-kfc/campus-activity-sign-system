@@ -10,6 +10,7 @@ import com.px.dto.ActivitySaveDTO;
 import com.px.entity.User;
 import com.px.service.ActivityService;
 import com.px.service.OssService;
+import com.px.vo.ActivityAttachmentVO;
 import com.px.vo.ActivityDetailVO;
 import com.px.vo.ActivityVO;
 import com.px.vo.PageVO;
@@ -47,6 +48,24 @@ public class ActivityController {
     public Result<String> uploadCover(@RequestParam("file") MultipartFile file) {
         log.info("上传活动封面，operatorId={}，size={}", UserContext.getUserId(), file.getSize());
         return Result.success(ossService.uploadCover(file));
+    }
+
+    /**
+     * 上传活动附件。
+     *
+     * 只有发布者和管理员能上传，返回附件元信息；前端把返回的文件名、地址、大小
+     * 放进活动表单的 attachments 列表一起提交。附件列表最多 3 个，单个不超过 10MB，
+     * 支持 pdf / doc / docx / xls / xlsx / ppt / pptx / zip。
+     *
+     * @param file 附件文件
+     * @return 附件信息
+     */
+    @RequireRole({User.ROLE_PUBLISHER, User.ROLE_ADMIN})
+    @RateLimit(permits = 10, seconds = 60)
+    @PostMapping("/attachment")
+    public Result<ActivityAttachmentVO> uploadAttachment(@RequestParam("file") MultipartFile file) {
+        log.info("上传活动附件，operatorId={}，size={}", UserContext.getUserId(), file.getSize());
+        return Result.success(ossService.uploadAttachment(file));
     }
 
     /**

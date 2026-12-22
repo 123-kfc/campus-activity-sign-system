@@ -33,6 +33,30 @@
           </div>
         </div>
       </el-form-item>
+      <el-form-item label="活动附件">
+        <div class="attach-editor">
+          <div v-for="(item, index) in form.attachments" :key="item.fileUrl" class="attach-row">
+            <span class="attach-ext">{{ (item.fileExt || '').toUpperCase() }}</span>
+            <span class="attach-name" :title="item.fileName">{{ item.fileName }}</span>
+            <span class="attach-size">{{ formatFileSize(item.fileSize) }}</span>
+            <el-button link type="danger" @click="removeAttachment(index)">移除</el-button>
+          </div>
+          <el-upload
+            v-if="form.attachments.length < ATTACHMENT_MAX_COUNT"
+            class="attach-upload"
+            :show-file-list="false"
+            accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip"
+            :before-upload="beforeAttachmentUpload"
+            :http-request="handleAttachmentUpload"
+          >
+            <el-button size="small" :loading="attachUploading">+ 上传附件</el-button>
+          </el-upload>
+          <p class="cover-tip">
+            支持 pdf / doc / docx / xls / xlsx / ppt / pptx / zip，单个不超过 10MB，最多
+            {{ ATTACHMENT_MAX_COUNT }} 个
+          </p>
+        </div>
+      </el-form-item>
       <el-form-item label="活动描述" prop="description">
         <el-input
           v-model="form.description"
@@ -80,7 +104,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { getActivity, publishActivity, updateActivity, uploadCover } from '@/api/activity'
+import { getActivity, publishActivity, updateActivity, uploadAttachment, uploadCover } from '@/api/activity'
 
 const props = defineProps({
   /** 控制弹窗显示 */
@@ -102,8 +126,16 @@ const isEdit = computed(() => !!form.id)
 const loading = ref(false)
 const submitting = ref(false)
 const uploading = ref(false)
+const attachUploading = ref(false)
 const formRef = ref()
 const signedCount = ref(0)
+
+/** 单个活动最多附件数，与后端 ActivityServiceImpl 保持一致 */
+const ATTACHMENT_MAX_COUNT = 3
+/** 附件扩展名白名单 */
+const ATTACHMENT_EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip']
+/** 单个附件大小上限 10MB */
+const ATTACHMENT_MAX_SIZE = 10 * 1024 * 1024
 
 const emptyForm = () => ({
   id: null,
@@ -112,7 +144,8 @@ const emptyForm = () => ({
   description: '',
   totalQuota: 50,
   signStartTime: '',
-  signEndTime: ''
+  signEndTime: '',
+  attachments: []
 })
 
 const form = reactive(emptyForm())
@@ -171,7 +204,13 @@ async function init() {
       description: data.description || '',
       totalQuota: data.totalQuota,
       signStartTime: data.signStartTime,
-      signEndTime: data.signEndTime
+      signEndTime: data.signEndTime,
+      attachments: (data.attachments || []).map((item) => ({
+        fileName: item.fileName,
+        fileUrl: item.fileUrl,
+        fileSize: item.fileSize,
+        fileExt: item.fileExt
+      }))
     })
     signedCount.value = props.signedCountHint ?? data.signedCount ?? 0
   } catch {
@@ -217,6 +256,63 @@ async function handleCoverUpload({ file, onSuccess, onError }) {
   }
 }
 
+/** 取文件扩展名（小写，不含点） */
+function getFileExt(name) {
+  if (!name) return ''
+  const dot = name.lastIndexOf('.')
+  return dot >= 0 ? name.slice(dot + 1).toLowerCase() : ''
+}
+
+/** 附件大小展示成 B / KB / MB */
+function formatFileSize(size) {
+  if (size === null || size === undefined) return ''
+  if (size < 1024) return `${size} B`
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
+  return `${(size / 1024 / 1024).toFixed(1)} MB`
+}
+
+/** 上传前先在本地拦一道，后端 Service 层还会再校验一次 */
+function beforeAttachmentUpload(file) {
+  const ext = getFileExt(file.name)
+  if (!ATTACHMENT_EXTENSIONS.includes(ext)) {
+    ElMessage.error('仅支持 pdf、doc、docx、xls、xlsx、ppt、pptx、zip 格式的附件')
+    return false
+  }
+  if (file.size > ATTACHMENT_MAX_SIZE) {
+    ElMessage.error('附件不能超过 10MB')
+    return false
+  }
+  if (form.attachments.length >= ATTACHMENT_MAX_COUNT) {
+    ElMessage.error(`活动附件最多 ${ATTACHMENT_MAX_COUNT} 个`)
+    return false
+  }
+  return true
+}
+
+/** 选文件即上传，拿到元信息后存入表单，随活动信息一起提交 */
+async function handleAttachmentUpload({ file, onSuccess, onError }) {
+  attachUploading.value = true
+  try {
+    const { data } = await uploadAttachment(file)
+    form.attachments.push({
+      fileName: data.fileName,
+      fileUrl: data.fileUrl,
+      fileSize: data.fileSize,
+      fileExt: data.fileExt
+    })
+    ElMessage.success('附件上传成功')
+    onSuccess?.(data)
+  } catch (e) {
+    onError?.(e)
+  } finally {
+    attachUploading.value = false
+  }
+}
+
+function removeAttachment(index) {
+  form.attachments.splice(index, 1)
+}
+
 async function submit() {
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
@@ -227,7 +323,8 @@ async function submit() {
     description: form.description,
     totalQuota: form.totalQuota,
     signStartTime: form.signStartTime,
-    signEndTime: form.signEndTime
+    signEndTime: form.signEndTime,
+    attachments: form.attachments.map((item) => ({ ...item }))
   }
 
   submitting.value = true
@@ -340,5 +437,52 @@ async function submit() {
   font-size: 12px;
   line-height: 1.6;
   color: #909399;
+}
+
+.attach-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.attach-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: 13px;
+  background-color: #fafbfc;
+  border: 1px solid #eef0f3;
+  border-radius: 6px;
+}
+
+.attach-ext {
+  flex: none;
+  padding: 1px 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--el-color-primary);
+  background-color: #eef4ff;
+  border-radius: 4px;
+}
+
+.attach-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #303133;
+}
+
+.attach-size {
+  flex: none;
+  font-size: 12px;
+  color: #909399;
+}
+
+.attach-upload {
+  display: inline-flex;
 }
 </style>

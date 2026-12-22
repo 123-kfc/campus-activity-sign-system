@@ -10,7 +10,7 @@
 | --- | --- |
 | 后端 | JDK 17、Spring Boot 4.0.8、MyBatis 4.0.1、JJWT 0.12.6、Lombok |
 | 数据库 | MySQL 8（`utf8mb4`） |
-| 中间件 | Redis（滑动窗口限流、活动详情缓存）、阿里云 OSS（活动封面图片） |
+| 中间件 | Redis（滑动窗口限流、活动详情缓存）、阿里云 OSS（活动封面图片与附件） |
 | 前端 | Vue 3、Vite、Element Plus、Pinia、Vue Router、Axios |
 | 测试与文档 | JMeter、Apifox（OpenAPI 3） |
 
@@ -61,7 +61,7 @@ perf/                JMeter 脚本与压测令牌生成脚本
 
    数据库与 Redis 密码、JWT 密钥均为本地开发默认值，可按需修改；JWT 密钥支持环境变量 `JWT_SECRET` 覆盖。
 
-   活动封面上传到阿里云 OSS，需提供环境变量 `OSS_ACCESS_KEY_ID`、`OSS_ACCESS_KEY_SECRET`（或用启动参数 `--aliyun.oss.access-key-id=xxx`、`--aliyun.oss.access-key-secret=xxx` 覆盖）。**密钥不写入配置文件**，本仓库已公开。不配密钥时系统仍可正常启动，只是上传封面会提示「图片服务未配置密钥」。bucket 需设置为公共读、私有写。
+   活动封面与附件上传到阿里云 OSS，需提供环境变量 `OSS_ACCESS_KEY_ID`、`OSS_ACCESS_KEY_SECRET`（或用启动参数 `--aliyun.oss.access-key-id=xxx`、`--aliyun.oss.access-key-secret=xxx` 覆盖）。**密钥不写入配置文件**，本仓库已公开。不配密钥时系统仍可正常启动，只是上传封面/附件会提示未配置密钥。bucket 需设置为公共读、私有写。
 
 4. **启动后端**
 
@@ -89,7 +89,7 @@ perf/                JMeter 脚本与压测令牌生成脚本
 - **接口限流**：Redis ZSET + Lua 脚本实现滑动窗口限流，按用户 / IP 双维度，保证「清理过期—计数—判断—写入」原子性；登录、注册、报名接口分别设置阈值。Redis 不可用时降级放行，避免限流组件自身成为可用性瓶颈。
 - **活动详情缓存**：Cache Aside 模式，TTL 1800 秒 + 随机抖动防雪崩，空值占位符防穿透；写操作在事务 `afterCommit` 后删除缓存保证一致性。缓存中不存放与登录用户或当前时间相关的字段。
 - **报名并发控制**：`SELECT ... FOR UPDATE` 行锁 + 生成列唯一索引 `uk_activity_user_valid` + 条件更新 + 事务边界，防止超卖与重复报名。单实例部署下未引入分布式锁。
-- **封面图片存储**：图片经后端校验后中转上传至阿里云 OSS，数据库只在 `activity.cover_url` 保存 URL 字符串，不存二进制；前端在列表和详情页有图显图、无图按活动 ID 取色展示渐变色块。
+- **封面与附件存储**：图片经后端校验后中转上传至阿里云 OSS，数据库只在 `activity.cover_url` 保存 URL 字符串，不存二进制；前端在列表和详情页有图显图、无图按活动 ID 取色展示渐变色块。活动附件同样中转上传至 OSS，元信息存 `activity_attachment` 表（每活动最多 3 个，单个不超过 10MB，支持 pdf/doc/docx/xls/xlsx/ppt/pptx/zip），保存活动时全量覆盖（旧的逻辑删除、新的重新插入），详情页展示附件列表供下载。
 - **开关设计**：`rate-limit.enabled`、`activity-cache.enabled` 可在启动时用参数覆盖，便于做优化前后的对照压测。
 
 ## 性能测试

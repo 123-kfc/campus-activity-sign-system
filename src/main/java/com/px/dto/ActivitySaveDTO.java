@@ -5,6 +5,7 @@ import lombok.Data;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 活动新增 / 修改入参。
@@ -38,4 +39,7 @@ public class ActivitySaveDTO implements Serializable {
     /** 报名结束时间，格式 yyyy-MM-dd HH:mm:ss，必须晚于报名开始时间 */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime signEndTime;
+
+    /** 活动附件列表，最多 3 个；每次保存全量覆盖，不传或传空数组表示清空附件 */
+    private List<ActivityAttachmentDTO> attachments;
 }

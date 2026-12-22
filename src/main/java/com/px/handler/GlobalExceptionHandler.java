@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -73,6 +74,21 @@ public class GlobalExceptionHandler {
     public Result<Void> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
         log.warn("参数类型不匹配：{}={}", e.getName(), e.getValue());
         return Result.error("参数 " + e.getName() + " 格式不正确");
+    }
+
+    /**
+     * 处理上传文件超过容器限制（spring.servlet.multipart.max-file-size）。
+     *
+     * 超过 10MB 的请求在进入 Controller 之前就会被容器拒绝，Service 层的校验跑不到；
+     * 不单独处理会落到兜底方法返回"系统繁忙"，用户看不出是文件太大。
+     *
+     * @param e 上传文件超限异常
+     * @return 失败结果
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public Result<Void> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException e) {
+        log.warn("上传文件超过大小限制：{}", e.getMessage());
+        return Result.error("文件不能超过 10MB");
     }
 
     /**
