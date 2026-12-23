@@ -4,6 +4,7 @@ import com.px.dto.ActivityQueryDTO;
 import com.px.dto.ActivitySaveDTO;
 import com.px.exception.BusinessException;
 import com.px.vo.ActivityDetailVO;
+import com.px.vo.ActivityMineStatsVO;
 import com.px.vo.ActivityVO;
 import com.px.vo.PageVO;
 
@@ -82,4 +83,14 @@ public interface ActivityService {
      * @return 分页结果
      */
     PageVO<ActivityVO> pageMyActivity(ActivityQueryDTO query);
+
+    /**
+     * 我的活动统计。
+     *
+     * 返回进行中 / 草稿 / 下架场次与全部活动的累计报名人次，供「我的活动」页统计卡展示。
+     * 数字按当前登录用户实时聚合，频次低不做缓存。
+     *
+     * @return 统计结果
+     */
+    ActivityMineStatsVO getMineStats();
 }

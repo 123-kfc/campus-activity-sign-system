@@ -12,6 +12,7 @@ import com.px.service.ActivityService;
 import com.px.service.OssService;
 import com.px.vo.ActivityAttachmentVO;
 import com.px.vo.ActivityDetailVO;
+import com.px.vo.ActivityMineStatsVO;
 import com.px.vo.ActivityVO;
 import com.px.vo.PageVO;
 import lombok.RequiredArgsConstructor;
@@ -175,5 +176,19 @@ public class ActivityController {
     @GetMapping("/mine")
     public Result<PageVO<ActivityVO>> mine(ActivityQueryDTO query) {
         return Result.success(activityService.pageMyActivity(query));
+    }
+
+    /**
+     * 我的活动统计。
+     *
+     * 返回进行中 / 草稿 / 下架场次与全部活动的累计报名人次，供「我的活动」页统计卡展示。
+     * 数字按当前登录用户实时聚合，不参与详情缓存。
+     *
+     * @return 统计结果
+     */
+    @RequireRole({User.ROLE_PUBLISHER, User.ROLE_ADMIN})
+    @GetMapping("/mine/stats")
+    public Result<ActivityMineStatsVO> mineStats() {
+        return Result.success(activityService.getMineStats());
     }
 }

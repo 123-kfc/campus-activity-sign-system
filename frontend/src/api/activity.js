@@ -63,3 +63,11 @@ export function deleteActivity(id) {
 export function pageMyActivity(params) {
   return request.get('/activity/mine', { params })
 }
+
+/**
+ * 我的活动统计：进行中 / 草稿 / 下架场次与累计报名人次
+ * 供「我的活动」页统计卡展示，数字为当前登录用户的真实聚合
+ */
+export function getMineStats() {
+  return request.get('/activity/mine/stats')
+}

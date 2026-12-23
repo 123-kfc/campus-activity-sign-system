@@ -78,3 +78,137 @@
   font-weight: 500;
   color: var(--app-text-secondary);
 }
+
+/* ===== 管理页通用：统计卡 / 筛选行 / 表格卡 ===== */
+
+.stats-row {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.stat-card {
+  flex: 1;
+  padding: 14px 18px;
+  background-color: #fff;
+  border: var(--app-border);
+  border-radius: var(--app-radius-card);
+}
+
+.stat-label {
+  margin: 0;
+  font-size: 13px;
+  color: var(--app-text-tertiary);
+}
+
+.stat-value {
+  margin: 4px 0 0;
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--app-text-primary);
+}
+
+.stat-unit {
+  margin-left: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--app-text-tertiary);
+}
+
+.stat-value.is-ongoing {
+  color: #0f6e56;
+}
+
+.stat-value.is-draft {
+  color: #b26a00;
+}
+
+.stat-value.is-offline {
+  color: #646a73;
+}
+
+.stat-value.is-signs {
+  color: var(--el-color-primary);
+}
+
+.stat-value.is-danger {
+  color: #d4537e;
+}
+
+.filter-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  background-color: #fff;
+  border: var(--app-border);
+  border-radius: var(--app-radius-card);
+}
+
+.filter-card .filter-input {
+  flex: 1;
+  min-width: 180px;
+}
+
+.filter-card .filter-select {
+  width: 130px;
+}
+
+/* 表格外层白卡：去竖线，行更透气 */
+.table-card {
+  padding: 4px 14px 12px;
+  background-color: #fff;
+  border: var(--app-border);
+  border-radius: var(--app-radius-card);
+}
+
+.table-card .el-table {
+  --el-table-border-color: transparent;
+}
+
+/* 名额进度条（表格内） */
+.quota-cell {
+  min-width: 88px;
+}
+
+.quota-bar {
+  height: 5px;
+  overflow: hidden;
+  background-color: #eef1f5;
+  border-radius: 3px;
+}
+
+.quota-bar-inner {
+  height: 100%;
+  background-color: var(--el-color-primary);
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.quota-bar-inner.is-full {
+  background-color: #b9bfc9;
+}
+
+.quota-text {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--app-text-tertiary);
+}
+
+/* 首字头像（表格内） */
+.avatar-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-right: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #3370ff;
+  background-color: #eef4ff;
+  border-radius: 50%;
+}

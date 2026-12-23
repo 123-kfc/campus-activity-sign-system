@@ -8,27 +8,38 @@
   >
     <el-form ref="formRef" :model="form" :rules="rules" label-width="0" size="large">
       <el-form-item prop="username">
-        <el-input v-model.trim="form.username" placeholder="账号（登录用，最长 50 字符）" clearable />
+        <p class="field-label">账号</p>
+        <el-input
+          v-model.trim="form.username"
+          placeholder="登录用，最长 50 字符"
+          clearable
+          :prefix-icon="User"
+        />
       </el-form-item>
       <el-form-item prop="password">
+        <p class="field-label">密码</p>
         <el-input
           v-model="form.password"
           type="password"
-          placeholder="密码（6~50 位）"
+          placeholder="6~50 位"
           show-password
+          :prefix-icon="Lock"
         />
       </el-form-item>
       <el-form-item prop="confirmPassword">
+        <p class="field-label">确认密码</p>
         <el-input
           v-model="form.confirmPassword"
           type="password"
-          placeholder="确认密码"
+          placeholder="再次输入密码"
           show-password
+          :prefix-icon="Lock"
           @keyup.enter="submit"
         />
       </el-form-item>
       <el-form-item prop="nickname">
-        <el-input v-model.trim="form.nickname" placeholder="昵称（可选，不填就用账号）" clearable />
+        <p class="field-label">昵称</p>
+        <el-input v-model.trim="form.nickname" placeholder="可选，不填就用账号" clearable :prefix-icon="UserFilled" />
       </el-form-item>
       <el-form-item>
         <el-button type="primary" class="submit-btn" :loading="loading" @click="submit">
@@ -48,6 +59,7 @@
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { Lock, User, UserFilled } from '@element-plus/icons-vue'
 import AuthShell from '@/components/AuthShell.vue'
 import { register } from '@/api/user'
 
@@ -133,8 +145,21 @@ function goLogin() {
 </script>
 
 <style scoped>
+.field-label {
+  margin: 0 0 6px;
+  font-size: 13px;
+  line-height: 1;
+  color: #4e5969;
+}
+
 .submit-btn {
   width: 100%;
-  margin-top: 4px;
+  height: 48px;
+  margin-top: 6px;
+  font-size: 16px;
+}
+
+.el-form :deep(.el-input--large) {
+  --el-input-height: 44px;
 }
 </style>

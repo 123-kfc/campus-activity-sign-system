@@ -107,4 +107,20 @@
         for update
     </select>
 
+    <!-- 「我的活动」统计卡：按发布者 + 状态计数 -->
+    <select id="countByPublisherAndStatus" resultType="long">
+        select count(1)
+        from `activity`
+        where publisher_id = #{publisherId} and is_deleted = 0 and activity_status = #{activityStatus}
+    </select>
+
+    <!-- 「我的活动」统计卡：发布者全部活动的有效报名人次，口径与详情页 signedCount 一致 -->
+    <select id="countValidSignsByPublisher" resultType="long">
+        select count(1)
+        from `activity_sign` s
+        join `activity` a on a.id = s.activity_id
+        where a.publisher_id = #{publisherId} and a.is_deleted = 0
+          and s.sign_status = 1 and s.is_deleted = 0
+    </select>
+
 </mapper>

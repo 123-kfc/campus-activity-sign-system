@@ -117,4 +117,24 @@ public interface ActivityMapper {
      * @return 活动实体，不存在或已删除时返回 null
      */
     Activity selectByIdForUpdate(@Param("id") Long id);
+
+    /**
+     * 统计某个发布者在指定状态下的活动数，用于「我的活动」统计卡。
+     *
+     * @param publisherId    发布者 ID
+     * @param activityStatus 活动状态：0 草稿，1 上架，2 下架
+     * @return 活动数
+     */
+    long countByPublisherAndStatus(@Param("publisherId") Long publisherId,
+                                   @Param("activityStatus") Integer activityStatus);
+
+    /**
+     * 统计某个发布者全部活动下的有效报名人次，用于「我的活动」统计卡。
+     *
+     * 只统计未删除活动的有效报名（sign_status = 1），与详情页的 signedCount 口径一致。
+     *
+     * @param publisherId 发布者 ID
+     * @return 报名人次
+     */
+    long countValidSignsByPublisher(@Param("publisherId") Long publisherId);
 }

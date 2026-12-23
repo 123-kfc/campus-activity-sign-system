@@ -654,6 +654,35 @@
             "example": "xlsx"
           }
         }
+      },
+      "ActivityMineStatsVO": {
+        "type": "object",
+        "properties": {
+          "ongoingCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "上架（进行中）活动数",
+            "example": 2
+          },
+          "draftCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "草稿活动数",
+            "example": 1
+          },
+          "offlineCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "下架活动数",
+            "example": 0
+          },
+          "totalSigns": {
+            "type": "integer",
+            "format": "int64",
+            "description": "全部活动的累计有效报名人次",
+            "example": 128
+          }
+        }
       }
     }
   },
@@ -1432,6 +1461,64 @@
           },
           "400": {
             "description": "请求参数格式错误（JSON 解析失败或参数类型不匹配），响应体仍是 Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/activity/mine/stats": {
+      "get": {
+        "tags": [
+          "活动模块"
+        ],
+        "summary": "我的活动统计",
+        "description": "返回进行中 / 草稿 / 下架场次与全部活动的累计有效报名人次，供「我的活动」页统计卡展示；按当前登录用户实时聚合，不参与详情缓存。需 publisher 或 admin 角色。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功，data 为统计对象",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Result"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/ActivityMineStatsVO"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": 1,
+                  "msg": null,
+                  "data": {
+                    "ongoingCount": 2,
+                    "draftCount": 1,
+                    "offlineCount": 0,
+                    "totalSigns": 128
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "未登录或登录已失效，响应体仍是 Result",
             "content": {
               "application/json": {
                 "schema": {

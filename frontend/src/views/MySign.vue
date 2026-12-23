@@ -1,74 +1,76 @@
 <template>
-  <el-card shadow="never">
-    <template #header>
-      <div class="card-header">
-        <span>我的报名</span>
-        <span class="tip">取消后名额会立即释放，报名结束的活动不能取消</span>
-      </div>
-    </template>
+  <div class="my-sign-page">
+    <div class="page-head">
+      <p class="page-title">我的报名</p>
+      <span class="page-tip">取消后名额会立即释放，报名结束的活动不能取消</span>
+    </div>
 
-    <el-radio-group v-model="query.signStatus" class="filter" @change="handleFilterChange">
-      <el-radio-button :value="null">全部</el-radio-button>
-      <el-radio-button :value="1">已报名</el-radio-button>
-      <el-radio-button :value="2">已取消</el-radio-button>
-    </el-radio-group>
+    <div class="filter-card">
+      <el-radio-group v-model="query.signStatus" @change="handleFilterChange">
+        <el-radio-button :value="null">全部</el-radio-button>
+        <el-radio-button :value="1">已报名</el-radio-button>
+        <el-radio-button :value="2">已取消</el-radio-button>
+      </el-radio-group>
+    </div>
 
-    <el-table v-loading="loading" :data="list" border stripe>
-      <el-table-column label="活动名称" min-width="200">
-        <template #default="{ row }">
-          <!-- 活动被删除时后端会把标题兜底成"活动已删除"，这种就别给链接了 -->
-          <span v-if="row.activityTitle === DELETED_TITLE" class="deleted-title">
-            {{ row.activityTitle }}
-          </span>
-          <el-link v-else type="primary" :underline="false" @click="goDetail(row.activityId)">
-            {{ row.activityTitle }}
-          </el-link>
+    <div class="table-card">
+      <el-table v-loading="loading" :data="list">
+        <el-table-column label="活动名称" min-width="200">
+          <template #default="{ row }">
+            <!-- 活动被删除时后端会把标题兜底成"活动已删除"，这种就别给链接了 -->
+            <span v-if="row.activityTitle === DELETED_TITLE" class="deleted-title">
+              {{ row.activityTitle }}
+            </span>
+            <el-link v-else type="primary" :underline="false" @click="goDetail(row.activityId)">
+              {{ row.activityTitle }}
+            </el-link>
+          </template>
+        </el-table-column>
+        <el-table-column label="报名状态" width="100">
+          <template #default="{ row }">
+            <el-tag size="small" :type="row.signStatus === 1 ? 'success' : 'info'">
+              {{ row.signStatusDesc }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="signTime" label="报名时间" width="160" />
+        <el-table-column label="取消时间" width="160">
+          <template #default="{ row }">{{ row.cancelTime || '—' }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="110" fixed="right">
+          <template #default="{ row }">
+            <el-button
+              v-if="row.signStatus === 1"
+              size="small"
+              type="danger"
+              plain
+              :loading="cancelingId === row.id"
+              @click="handleCancel(row)"
+            >
+              取消报名
+            </el-button>
+            <el-button v-else size="small" disabled>已取消</el-button>
+          </template>
+        </el-table-column>
+        <template #empty>
+          <el-empty description="还没有报名记录，去活动列表看看吧">
+            <el-button type="primary" @click="router.push('/activity')">浏览活动</el-button>
+          </el-empty>
         </template>
-      </el-table-column>
-      <el-table-column label="报名状态" width="110">
-        <template #default="{ row }">
-          <el-tag size="small" :type="row.signStatus === 1 ? 'success' : 'info'">
-            {{ row.signStatusDesc }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column prop="signTime" label="报名时间" width="170" />
-      <el-table-column label="取消时间" width="170">
-        <template #default="{ row }">{{ row.cancelTime || '—' }}</template>
-      </el-table-column>
-      <el-table-column label="操作" width="120" fixed="right">
-        <template #default="{ row }">
-          <el-button
-            v-if="row.signStatus === 1"
-            size="small"
-            type="danger"
-            plain
-            :loading="cancelingId === row.id"
-            @click="handleCancel(row)"
-          >
-            取消报名
-          </el-button>
-          <el-button v-else size="small" disabled>已取消</el-button>
-        </template>
-      </el-table-column>
-      <template #empty>
-        <el-empty description="还没有报名记录，去活动列表看看吧">
-          <el-button type="primary" @click="router.push('/activity')">浏览活动</el-button>
-        </el-empty>
-      </template>
-    </el-table>
+      </el-table>
 
-    <el-pagination
-      v-model:current-page="query.pageNum"
-      v-model:page-size="query.pageSize"
-      class="pagination"
-      :total="total"
-      :page-sizes="[10, 20, 50]"
-      layout="total, sizes, prev, pager, next"
-      @size-change="load"
-      @current-change="load"
-    />
-  </el-card>
+      <el-pagination
+        v-model:current-page="query.pageNum"
+        v-model:page-size="query.pageSize"
+        class="pagination"
+        :total="total"
+        :page-sizes="[10, 20, 50]"
+        layout="total, sizes, prev, pager, next"
+        @size-change="load"
+        @current-change="load"
+      />
+    </div>
+  </div>
 </template>
 
 <script setup>
@@ -145,21 +147,28 @@ onMounted(load)
 </script>
 
 <style scoped>
-.card-header {
+.my-sign-page {
+  min-height: 300px;
+}
+
+.page-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
-}
-
-.tip {
-  font-size: 12px;
-  font-weight: normal;
-  color: #909399;
-}
-
-.filter {
   margin-bottom: 16px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--app-text-primary);
+}
+
+.page-tip {
+  font-size: 12px;
+  color: var(--app-text-tertiary);
 }
 
 .deleted-title {
@@ -167,7 +176,7 @@ onMounted(load)
 }
 
 .pagination {
-  margin-top: 16px;
+  margin-top: 14px;
   justify-content: flex-end;
 }
 </style>

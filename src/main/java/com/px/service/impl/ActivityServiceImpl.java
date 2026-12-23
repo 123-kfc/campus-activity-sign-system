@@ -15,6 +15,7 @@ import com.px.service.ActivityCacheService;
 import com.px.service.ActivityService;
 import com.px.vo.ActivityAttachmentVO;
 import com.px.vo.ActivityDetailVO;
+import com.px.vo.ActivityMineStatsVO;
 import com.px.vo.ActivityVO;
 import com.px.vo.PageVO;
 import lombok.RequiredArgsConstructor;
@@ -377,6 +378,27 @@ public class ActivityServiceImpl implements ActivityService {
         // 前端传的 publisherId 一律忽略，只能查自己的
         condition.setPublisherId(userId);
         return doPage(condition, true);
+    }
+
+    /**
+     * 我的活动统计。
+     *
+     * 四个数字按当前登录用户实时聚合；只在「我的活动」页出现，频次低不做缓存。
+     *
+     * @return 统计结果
+     */
+    @Override
+    public ActivityMineStatsVO getMineStats() {
+        Long userId = UserContext.getUserId();
+        if (userId == null) {
+            throw new BusinessException("未登录或登录已失效，请先登录");
+        }
+        ActivityMineStatsVO stats = new ActivityMineStatsVO();
+        stats.setOngoingCount(activityMapper.countByPublisherAndStatus(userId, Activity.STATUS_PUBLISHED));
+        stats.setDraftCount(activityMapper.countByPublisherAndStatus(userId, Activity.STATUS_DRAFT));
+        stats.setOfflineCount(activityMapper.countByPublisherAndStatus(userId, Activity.STATUS_OFFLINE));
+        stats.setTotalSigns(activityMapper.countValidSignsByPublisher(userId));
+        return stats;
     }
 
     /**

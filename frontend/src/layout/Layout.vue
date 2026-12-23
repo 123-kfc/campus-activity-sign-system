@@ -25,11 +25,14 @@
 
         <div class="user-area">
           <template v-if="userStore.isLogin">
-            <el-tag size="small" :type="userStore.roleTagType">{{ userStore.roleText }}</el-tag>
             <el-dropdown trigger="click" @command="handleCommand">
-              <span class="user-name">{{ userStore.userInfo?.nickname }}</span>
+              <span class="user-chip">
+                <span class="user-avatar">{{ avatarChar }}</span>
+                <span class="user-nick">{{ userStore.userInfo?.nickname }}</span>
+              </span>
               <template #dropdown>
                 <el-dropdown-menu>
+                  <el-dropdown-item disabled>{{ userStore.roleText }}</el-dropdown-item>
                   <el-dropdown-item command="profile">个人中心</el-dropdown-item>
                   <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
                 </el-dropdown-menu>
@@ -62,6 +65,11 @@ const userStore = useUserStore()
 /** 当前高亮的菜单项，直接取路由路径 */
 const activeMenu = computed(() => route.path)
 
+/** 导航栏头像取昵称首字 */
+const avatarChar = computed(() =>
+  (userStore.userInfo?.nickname || userStore.userInfo?.username || '?').slice(0, 1).toUpperCase()
+)
+
 /** 学生和发布者才有报名记录可看 */
 const showMySign = computed(() => userStore.isLogin && !userStore.isAdmin)
 
@@ -83,8 +91,40 @@ async function handleCommand(command) {
 </script>
 
 <style scoped>
+/* 方案 A 背景：顶部淡蓝光晕向下融入浅灰，配两个低透明度圆环装饰 */
 .layout {
+  position: relative;
   min-height: 100%;
+  overflow-x: hidden;
+  background:
+    radial-gradient(1000px 340px at 50% -100px, rgba(51, 112, 255, 0.09), transparent 70%),
+    linear-gradient(180deg, #eef2f8 0%, #f5f7fa 320px, #f2f4f8 100%);
+}
+
+/* 右上圆环：与登录页品牌区的装饰语言呼应 */
+.layout::before {
+  position: absolute;
+  top: 36px;
+  right: -140px;
+  width: 340px;
+  height: 340px;
+  content: '';
+  pointer-events: none;
+  border: 44px solid rgba(51, 112, 255, 0.05);
+  border-radius: 50%;
+}
+
+/* 左下淡色圆：给长页面底部一点重量 */
+.layout::after {
+  position: absolute;
+  bottom: -180px;
+  left: -170px;
+  width: 400px;
+  height: 400px;
+  content: '';
+  pointer-events: none;
+  background-color: rgba(51, 112, 255, 0.04);
+  border-radius: 50%;
 }
 
 .header {
@@ -140,6 +180,11 @@ async function handleCommand(command) {
   border-bottom: none;
 }
 
+/* 当前页菜单加粗，定位感更强 */
+.menu :deep(.el-menu-item.is-active) {
+  font-weight: 600;
+}
+
 .user-area {
   display: flex;
   align-items: center;
@@ -147,14 +192,36 @@ async function handleCommand(command) {
   flex: none;
 }
 
-.user-name {
-  font-size: 14px;
-  color: var(--app-text-primary);
+/* 头像 + 昵称组合，替代原来的标签 + 纯文字 */
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   cursor: pointer;
   outline: none;
 }
 
+.user-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(135deg, #3370ff, #7aa5ff);
+  border-radius: 50%;
+}
+
+.user-nick {
+  font-size: 14px;
+  color: var(--app-text-primary);
+}
+
 .main {
+  position: relative;
+  z-index: 1;
   padding: 24px 16px 40px;
 }
 
